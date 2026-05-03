@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildTrack — שירום בנייה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  /* Palette — warm architectural */
+  --ink:        #1a1612;
+  --ink-2:      #2e2820;
+  --ink-3:      #44392e;
+  --surface:    #201c17;
+  --card:       #261f18;
+  --card-2:     #2d2520;
+  --rule:       rgba(255,248,235,0.07);
+  --rule-hi:    rgba(255,248,235,0.14);
+
+  --cream:      #f7f0e6;
+  --cream-dim:  rgba(247,240,230,0.55);
+  --cream-mute: rgba(247,240,230,0.28);
+
+  /* single accent: electric amber */
+  --gold:       #e8a93e;
+  --gold-dim:   rgba(232,169,62,0.14);
+  --gold-glow:  rgba(232,169,62,0.28);
+  --gold-bright:#f0c060;
+
+  /* status — desaturated, refined */
+  --done:       #6fb88a;
+  --done-bg:    rgba(111,184,138,0.1);
+  --done-bd:    rgba(111,184,138,0.25);
+
+  --prog:       #d4943a;
+  --prog-bg:    rgba(212,148,58,0.1);
+  --prog-bd:    rgba(212,148,58,0.25);
+
+  --warn:       #c9564c;
+  --warn-bg:    rgba(201,86,76,0.1);
+  --warn-bd:    rgba(201,86,76,0.25);
+
+  --idle:       rgba(247,240,230,0.08);
+  --idle-bd:    rgba(247,240,230,0.1);
+
+  --r:          10px;
+  --r-lg:       16px;
+}
+
+/* ═══════════════════════════════════════════
+   RESET + BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { direction: rtl; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--ink);
+  color: var(--cream);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule-hi); border-radius: 3px; }
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+.nav {
+  height: 54px;
+  background: rgba(20,16,11,0.96);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center;
+  padding: 0 28px; gap: 16px;
+  position: sticky; top: 0; z-index: 200;
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; flex-shrink: 0;
+}
+.logo-mark {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.logo-mark svg { display: block; }
+.logo-name {
+  font-size: 0.88rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--cream); opacity: 0.9;
+}
+
+.nav-divider { width: 1px; height: 18px; background: var(--rule); flex-shrink: 0; }
+
+.nav-project {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.78rem; color: var(--cream-dim);
+  background: var(--card); border: 1px solid var(--rule);
+  padding: 5px 13px; border-radius: var(--r);
+  cursor: pointer; transition: border-color 0.2s;
+}
+.nav-project:hover { border-color: var(--rule-hi); }
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--done); flex-shrink: 0;
+  box-shadow: 0 0 0 2px var(--done-bg);
+  animation: breathe 2.6s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { box-shadow: 0 0 0 2px rgba(111,184,138,0.2); }
+  50% { box-shadow: 0 0 0 5px rgba(111,184,138,0.07); }
+}
+
+.nav-gap { flex: 1; }
+
+.nav-kpis { display: flex; gap: 20px; }
+.nav-kpi { display: flex; align-items: center; gap: 7px; font-size: 0.75rem; }
+.nav-kpi-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.nav-kpi-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.nav-kpi-l { color: var(--cream-mute); }
+
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), #b87020);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.68rem; font-weight: 700; color: #1a1208;
+  cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 0 0 1.5px rgba(232,169,62,0.3);
+}
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs {
+  display: flex; align-items: stretch;
+  padding: 0 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.tab {
+  display: flex; align-items: center; gap: 7px;
+  height: 46px; padding: 0 18px;
+  background: none; border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem; font-weight: 500;
+  color: var(--cream-mute);
+  cursor: pointer; position: relative;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.tab svg { flex-shrink: 0; }
+.tab:hover { color: var(--cream-dim); }
+.tab.on { color: var(--cream); font-weight: 600; }
+.tab.on::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--gold);
+  border-radius: 2px 2px 0 0;
+}
+.tab-pill {
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.04em;
+  padding: 2px 7px; border-radius: 20px;
+  background: var(--gold-dim); color: var(--gold);
+  border: 1px solid var(--gold-glow);
+}
+.tab-end { margin-inline-start: auto; }
+
+/* ═══════════════════════════════════════════
+   PAGES
+═══════════════════════════════════════════ */
+.page { display: none; }
+.page.on { display: block; animation: pagein 0.22s ease; }
+@keyframes pagein {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════ */
+.dash { padding: 32px 28px 56px; }
+
+/* header row */
+.dash-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+.dash-eyebrow {
+  font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 6px;
+}
+.dash-h1 {
+  font-size: 1.55rem; font-weight: 700;
+  letter-spacing: -0.04em; line-height: 1.1;
+}
+.dash-sub { font-size: 0.78rem; color: var(--cream-mute); margin-top: 4px; }
+.dash-date-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; color: var(--cream-mute);
+  background: var(--card); border: 1px solid var(--rule);
+  padding: 6px 13px; border-radius: var(--r);
+  letter-spacing: 0.02em;
+}
+
+/* KPI row */
+.kpi-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 36px;
+}
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  padding: 22px 22px 20px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.kpi-card:hover { border-color: var(--rule-hi); }
+.kpi-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,248,235,0.02) 0%, transparent 60%);
+  pointer-events: none;
+}
+.kpi-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 2.4rem; font-weight: 500;
+  line-height: 1; letter-spacing: -0.04em;
+  margin-bottom: 6px;
+  direction: ltr; text-align: right;
+}
+.kpi-label { font-size: 0.72rem; color: var(--cream-mute); font-weight: 500; }
+
+/* section label */
+.section-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-label {
+  font-size: 0.67rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--cream-mute);
+}
+.section-line {
+  flex: 1; height: 1px;
+  background: var(--rule);
+  margin-inline-start: 16px;
+}
+
+/* project grid */
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.proj-card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  cursor: pointer; overflow: hidden;
+  transition: border-color 0.22s, transform 0.2s, box-shadow 0.22s;
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.proj-card:hover {
+  border-color: var(--rule-hi);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+}
+/* top accent line */
+.proj-accent { height: 2px; flex-shrink: 0; }
+.pa-green { background: linear-gradient(90deg, transparent, var(--done), transparent); }
+.pa-amber { background: linear-gradient(90deg, transparent, var(--prog), transparent); }
+.pa-red   { background: linear-gradient(90deg, transparent, var(--warn), transparent); }
+
+.proj-inner { padding: 20px 22px 0; flex: 1; }
+.proj-name {
+  font-size: 0.92rem; font-weight: 700;
+  letter-spacing: -0.025em; margin-bottom: 3px;
+}
+.proj-meta-line {
+  font-size: 0.72rem; color: var(--cream-mute);
+  margin-bottom: 18px;
+}
+
+/* progress bar */
+.prog-wrap { margin-bottom: 14px; }
+.prog-track {
+  height: 3px; background: var(--rule);
+  border-radius: 3px; overflow: hidden; margin-bottom: 6px;
+  direction: ltr;
+}
+.prog-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+.pf-green { background: var(--done); }
+.pf-amber { background: var(--prog); }
+.pf-red   { background: var(--warn); }
+.prog-pct {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; font-weight: 500;
+}
+
+/* status chips */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.chip {
+  font-size: 0.66rem; font-weight: 600;
+  padding: 3px 9px; border-radius: 20px; border: 1px solid;
+}
+.chip-g { background: var(--done-bg); color: var(--done); border-color: var(--done-bd); }
+.chip-a { background: var(--prog-bg); color: var(--prog); border-color: var(--prog-bd); }
+.chip-r { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+
+.proj-foot {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 12px 22px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.7rem; color: var(--cream-mute);
+}
+.proj-mgr { display: flex; align-items: center; gap: 7px; }
+.mgr-av {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.56rem; font-weight: 700; color: #1a1208;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════
+   FLOOR PLAN
+═══════════════════════════════════════════ */
+.fp-layout {
+  display: grid;
+  grid-template-columns: 284px 1fr 52px;
+  height: calc(100vh - 100px);
+}
+
+/* — Task Panel — */
+.tp {
+  background: var(--surface);
+  border-inline-end: 1px solid var(--rule);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.tp-empty {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px; text-align: center; padding: 32px;
+}
+.tp-empty-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  border: 1px solid var(--rule);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cream-mute); opacity: 0.5;
+}
+.tp-empty-text { font-size: 0.78rem; color: var(--cream-mute); opacity: 0.5; line-height: 1.6; }
+
+.tp-detail { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+.tp-detail.visible { display: flex; }
+
+.tp-head {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+}
+.tp-room-name {
+  font-size: 1rem; font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.tp-apt-label { font-size: 0.71rem; color: var(--cream-mute); margin-top: 2px; }
+.tp-status-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.69rem; font-weight: 600;
+  padding: 4px 10px; border-radius: 20px; margin-top: 10px;
+  border: 1px solid;
+}
+.tsb-done { background: var(--done-bg); color: var(--done); border-color: var(--done-bd); }
+.tsb-prog { background: var(--prog-bg); color: var(--prog); border-color: var(--prog-bd); }
+.tsb-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+.tsb-idle { background: var(--idle); color: var(--cream-mute); border-color: var(--rule); }
+
+.tp-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+.task-group { margin-bottom: 20px; }
+.task-group-label {
+  font-size: 0.64rem; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--cream-mute); margin-bottom: 8px;
+  padding: 0 4px;
+}
+.task-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 8px; margin-bottom: 3px;
+  border: 1px solid transparent;
+  background: var(--card);
+  transition: border-color 0.15s;
+}
+.task-cb {
+  width: 16px; height: 16px; border-radius: 5px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.tcb-done { background: var(--done); }
+.tcb-prog { background: var(--prog); }
+.tcb-warn { border: 1.5px solid var(--warn-bd); background: var(--warn-bg); }
+.tcb-idle { border: 1.5px solid rgba(247,240,230,0.12); }
+.task-label { font-size: 0.77rem; flex: 1; }
+.tl-done { color: var(--cream-mute); text-decoration: line-through; font-size: 0.75rem; }
+.tl-prog { color: var(--prog); font-weight: 600; }
+.tl-warn { color: var(--warn); font-weight: 600; }
+.tl-idle { color: var(--cream-mute); }
+.mini-prog { width: 38px; height: 3px; background: var(--rule); border-radius: 3px; overflow: hidden; direction: ltr; }
+.mini-fill { height: 100%; background: var(--prog); border-radius: 3px; }
+
+/* — Canvas — */
+.fp-canvas-wrap {
+  background: var(--ink);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.fp-toolbar {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.fp-title-block {}
+.fp-title { font-size: 0.84rem; font-weight: 700; letter-spacing: -0.02em; }
+.fp-hint { font-size: 0.7rem; color: var(--cream-mute); margin-top: 2px; }
+.fp-legend { display: flex; gap: 16px; }
+.leg { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--cream-mute); }
+.leg-sq { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+.fp-canvas-inner {
+  flex: 1; display: flex;
+  align-items: center; justify-content: center;
+  padding: 28px; overflow: auto;
+  background: #e8e0d0;
+  background-image: radial-gradient(ellipse 80% 60% at 50% 40%, #ede6d8 0%, #ddd4c0 100%);
+}
+.fp-room {
+  cursor: pointer;
+  transition: filter 0.18s;
+}
+.fp-room:hover rect { opacity: 0.85; }
+.fp-room.selected > rect { outline: none; }
+.fp-room.selected { filter: drop-shadow(0 0 5px rgba(232,169,62,0.7)); }
+.fp-room.selected > rect:first-child { stroke: rgba(232,169,62,0.9) !important; stroke-width: 1.5 !important; }
+
+/* — Floor Nav — */
+.floor-nav {
+  background: var(--surface);
+  border-inline-start: 1px solid var(--rule);
+  padding: 12px 6px;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 4px;
+}
+.floor-nav-label {
+  font-size: 0.56rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--cream-mute); margin-bottom: 4px;
+}
+.floor-btn {
+  width: 38px; height: 28px;
+  background: none; border: 1px solid var(--rule);
+  border-radius: 6px; font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; font-weight: 500; color: var(--cream-mute);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; direction: ltr;
+}
+.floor-btn:hover { background: var(--card); color: var(--cream); border-color: var(--rule-hi); }
+.floor-btn.on {
+  background: var(--gold); border-color: var(--gold);
+  color: #1a1208; font-weight: 700;
+  box-shadow: 0 0 14px var(--gold-glow);
+}
+
+/* ═══════════════════════════════════════════
+   FIELD APP
+═══════════════════════════════════════════ */
+.field-page {
+  padding: 52px 28px 60px;
+  display: flex; gap: 72px;
+  align-items: flex-start;
+  max-width: 1000px; margin: 0 auto;
+}
+.field-desc { flex: 1; }
+.field-eyebrow {
+  font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 12px;
+}
+.field-title {
+  font-size: 1.7rem; font-weight: 700;
+  letter-spacing: -0.04em; line-height: 1.2;
+  margin-bottom: 14px;
+}
+.field-body {
+  font-size: 0.84rem; color: var(--cream-mute);
+  line-height: 1.85; margin-bottom: 36px;
+  max-width: 420px;
+}
+
+.feature-list { display: flex; flex-direction: column; gap: 2px; }
+.feature-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 14px; border-radius: 11px;
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+.feature-item:hover {
+  background: var(--card);
+  border-color: var(--rule);
+}
+.feature-icon {
+  width: 36px; height: 36px; flex-shrink: 0;
+  border-radius: 10px; border: 1px solid var(--rule);
+  background: var(--card-2);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gold);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.feature-item:hover .feature-icon {
+  border-color: var(--gold-glow);
+  box-shadow: 0 0 12px var(--gold-dim);
+}
+.feature-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 3px; }
+.feature-desc { font-size: 0.75rem; color: var(--cream-mute); line-height: 1.6; }
+
+/* Phone mockup */
+.phone-outer { width: 250px; flex-shrink: 0; position: relative; }
+
+.qr-card {
+  position: absolute; top: -14px; right: calc(100% + 16px);
+  background: #fff; border-radius: 10px;
+  padding: 9px 11px; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  z-index: 2;
+}
+.qr-label { font-size: 0.58rem; font-weight: 700; color: #1a1208; letter-spacing: 0.02em; }
+.qr-pointer {
+  position: absolute; top: 20px; left: calc(100% - 6px);
+  width: 14px; height: 14px; background: #fff;
+  transform: rotate(45deg);
+  border-right: none; border-bottom: none;
+  box-shadow: 2px -2px 0 rgba(0,0,0,0.06);
+  border-radius: 0 2px 0 0;
+}
+
+.phone-shell {
+  background: #0a0806;
+  border-radius: 38px; padding: 11px;
+  border: 1.5px solid rgba(255,248,235,0.08);
+  box-shadow:
+    0 48px 96px rgba(0,0,0,0.85),
+    0 16px 40px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,248,235,0.06);
+}
+.dynamic-island {
+  width: 88px; height: 22px; background: #0a0806;
+  border-radius: 18px; margin: 0 auto 8px;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+.phone-screen {
+  background: var(--ink);
+  border-radius: 28px; overflow: hidden;
+  height: 508px; display: flex; flex-direction: column;
+}
+.ph-head {
+  background: var(--surface);
+  padding: 11px 13px 10px; border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+}
+.ph-apt-name { font-size: 0.86rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 1px; }
+.ph-apt-sub { font-size: 0.65rem; color: var(--cream-mute); }
+.ph-sync { font-size: 0.6rem; color: var(--done); font-weight: 600; }
+.ph-progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ph-track {
+  flex: 1; height: 3px; background: var(--rule);
+  border-radius: 3px; overflow: hidden; direction: ltr;
+}
+.ph-fill { height: 100%; border-radius: 3px; background: var(--prog); width: 55%; }
+.ph-pct { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--prog); font-weight: 500; direction: ltr; }
+
+.ph-tasks { flex: 1; overflow-y: auto; padding: 8px; }
+.ph-grp-lbl {
+  font-size: 0.59rem; font-weight: 600; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--cream-mute);
+  padding: 6px 6px 4px;
+}
+.ph-task {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px; border-radius: 8px; margin-bottom: 3px;
+  background: var(--card); border: 1px solid transparent;
+}
+.ph-task.active { border-color: var(--prog-bd); background: var(--prog-bg); }
+.ph-chk {
+  width: 18px; height: 18px; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 9px;
+}
+.ph-task-nm { font-size: 0.73rem; }
+.ph-task-nm.done { color: var(--cream-mute); text-decoration: line-through; }
+.ph-task-nm.active { color: var(--prog); font-weight: 600; }
+.ph-task-nm.idle { color: var(--cream-mute); }
+
+.ph-cta {
+  padding: 9px; background: var(--surface);
+  border-top: 1px solid var(--rule); flex-shrink: 0;
+}
+.ph-cta-btn {
+  width: 100%; padding: 12px;
+  background: var(--gold);
+  border: none; border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.79rem; font-weight: 700; color: #1a1208;
+  cursor: pointer; display: flex; align-items: center;
+  justify-content: center; gap: 7px;
+  box-shadow: 0 4px 18px var(--gold-glow);
+  transition: opacity 0.15s, transform 0.1s;
+}
+.ph-cta-btn:hover { opacity: 0.9; }
+.ph-cta-btn:active { transform: scale(0.98); }
+
+/* ═══════════════════════════════════════════
+   VISION / PRICING
+═══════════════════════════════════════════ */
+.vision-page { padding: 44px 28px 64px; max-width: 1100px; margin: 0 auto; }
+
+/* hero */
+.vision-hero {
+  display: grid; grid-template-columns: 1fr 220px;
+  gap: 48px; align-items: start;
+  padding-bottom: 44px;
+  margin-bottom: 44px;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+.vision-hero::after {
+  content: '';
+  position: absolute; bottom: -1px; left: -28px; right: -28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rule-hi) 30%, var(--rule-hi) 70%, transparent);
+}
+.v-eyebrow {
+  font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 14px;
+}
+.v-h1 {
+  font-size: 2.8rem; font-weight: 700;
+  letter-spacing: -0.06em; line-height: 1.05;
+  margin-bottom: 16px;
+}
+.v-h1 em { font-style: normal; color: var(--gold); }
+.v-sub {
+  font-size: 0.88rem; color: var(--cream-mute);
+  line-height: 1.8; max-width: 480px;
+}
+.vision-stats { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.v-stat {
+  background: var(--card); border: 1px solid var(--rule);
+  border-radius: var(--r); padding: 13px 16px;
+  transition: border-color 0.2s;
+}
+.v-stat:hover { border-color: var(--rule-hi); }
+.v-stat-n {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.4rem; font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.v-stat-l { font-size: 0.68rem; color: var(--cream-mute); margin-top: 2px; }
+
+/* tiers */
+.tiers-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 14px; margin-bottom: 32px;
+}
+.tier-card {
+  background: var(--card); border: 1px solid var(--rule);
+  border-radius: var(--r-lg); overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.tier-card:hover { border-color: var(--rule-hi); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.tier-card.featured { border-color: var(--done-bd); }
+.tier-card.featured:hover { border-color: var(--done); }
+
+.tier-top { height: 2px; flex-shrink: 0; }
+.tt-blue   { background: linear-gradient(90deg, transparent, #6a9fc9, transparent); }
+.tt-green  { background: linear-gradient(90deg, transparent, var(--done), transparent); }
+.tt-orange { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+.tier-head { padding: 22px 22px 18px; border-bottom: 1px solid var(--rule); }
+.tier-badge {
+  display: inline-flex; align-items: center;
+  font-size: 0.66rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 20px; border: 1px solid;
+  margin-bottom: 11px;
+}
+.tb-blue   { background: rgba(106,159,201,0.1); color: #6a9fc9; border-color: rgba(106,159,201,0.25); }
+.tb-green  { background: var(--done-bg); color: var(--done); border-color: var(--done-bd); }
+.tb-orange { background: var(--gold-dim); color: var(--gold); border-color: var(--gold-glow); }
+
+.tier-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 6px; }
+.tier-desc { font-size: 0.77rem; color: var(--cream-mute); line-height: 1.65; }
+.tier-time {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 11px; font-size: 0.71rem; color: var(--cream-mute);
+}
+.tier-time-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+
+.tier-features { padding: 16px 22px 22px; flex: 1; }
+.tier-feat-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(247,240,230,0.03);
+}
+.tier-feat-row:last-child { border-bottom: none; }
+.tf-check {
+  width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; margin-top: 2px;
+}
+.tf-blue   { background: rgba(106,159,201,0.15); color: #6a9fc9; }
+.tf-green  { background: var(--done-bg); color: var(--done); }
+.tf-orange { background: var(--gold-dim); color: var(--gold); }
+.tf-off    { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 1px solid var(--rule); opacity: 0.35; margin-top: 2px; }
+.tf-text { font-size: 0.79rem; line-height: 1.4; }
+.tf-text small { display: block; font-size: 0.69rem; color: var(--cream-mute); margin-top: 2px; }
+.tf-text.dim { opacity: 0.4; }
+
+/* CTA box */
+.cta-box {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  padding: 40px;
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, var(--card) 0%, var(--ink-2) 100%);
+}
+.cta-box::before {
+  content: '';
+  position: absolute; top: -80px; left: -80px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,169,62,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 10px; }
+.cta-body { font-size: 0.84rem; color: var(--cream-mute); line-height: 1.75; margin-bottom: 30px; max-width: 520px; }
+.cta-steps { display: flex; align-items: center; flex-wrap: wrap; }
+.cta-step {
+  background: var(--card-2); border: 1px solid var(--rule);
+  border-radius: 11px; padding: 18px 22px; text-align: center;
+  transition: border-color 0.2s; min-width: 128px;
+}
+.cta-step:hover { border-color: var(--rule-hi); }
+.cta-step.hl { border-color: var(--gold-glow); }
+.cta-step-n {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--gold); color: #1a1208;
+  font-size: 0.68rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 8px; box-shadow: 0 0 10px var(--gold-glow);
+  direction: ltr;
+}
+.cta-step-label { font-size: 0.8rem; font-weight: 600; }
+.cta-step-sub { font-size: 0.67rem; color: var(--cream-mute); margin-top: 3px; }
+.cta-arrow { padding: 0 14px; color: var(--cream-mute); font-size: 0.85rem; }
+
+/* ═══════════════════════════════════════════
+   AMBIENT BACKGROUND TEXTURE
+═══════════════════════════════════════════ */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 60% -10%, rgba(232,169,62,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at -10% 80%, rgba(111,184,138,0.03) 0%, transparent 50%);
+}
+.nav, .tabs, .fp-layout, .dash, .field-page, .vision-page { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav class="nav">
+  <a class="logo" href="#">
+    <div class="logo-mark">
+      <!-- architectural B mark -->
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="7" fill="rgba(232,169,62,0.15)"/>
+        <rect x="7" y="6" width="2.5" height="16" fill="#e8a93e"/>
+        <path d="M9.5 6H17a3.5 3.5 0 010 7H9.5V6Z" fill="#e8a93e" opacity=".9"/>
+        <path d="M9.5 13H18a4 4 0 010 8H9.5V13Z" fill="#e8a93e" opacity=".7"/>
+      </svg>
+    </div>
+    <span class="logo-name">BuildTrack</span>
+  </a>
+
+  <div class="nav-divider"></div>
+
+  <div class="nav-project">
+    <div class="live-dot"></div>
+    כל הפרויקטים — שירום בנייה
+    <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7.5l5 5 5-5"/></svg>
+  </div>
+
+  <div class="nav-gap"></div>
+
+  <div class="nav-kpis">
+    <div class="nav-kpi">
+      <div class="nav-kpi-dot" style="background:var(--done)"></div>
+      <span class="nav-kpi-n">127</span>
+      <span class="nav-kpi-l">הושלמו השבוע</span>
+    </div>
+    <div class="nav-kpi">
+      <div class="nav-kpi-dot" style="background:var(--warn)"></div>
+      <span class="nav-kpi-n">14</span>
+      <span class="nav-kpi-l">מעוכבים</span>
+    </div>
+  </div>
+
+  <div class="nav-divider"></div>
+  <div class="avatar">מש</div>
+</nav>
+
+<!-- ═══════════ TABS ═══════════ -->
+<div class="tabs">
+  <button class="tab on" onclick="showTab('dash',this)">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    כל הפרויקטים
+  </button>
+  <button class="tab" onclick="showTab('fp',this)">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    תוכנית קומה
+  </button>
+  <button class="tab" onclick="showTab('field',this)">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+    אפליקציית שטח
+  </button>
+  <button class="tab tab-end" onclick="showTab('vision',this)">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    מה נבנה
+    <span class="tab-pill">PRD</span>
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DASHBOARD
+═══════════════════════════════════════════ -->
+<div id="page-dash" class="page on">
+<div class="dash">
+
+  <div class="dash-header">
+    <div>
+      <div class="dash-eyebrow">סקירה כללית</div>
+      <div class="dash-h1">פרויקטים פעילים</div>
+      <div class="dash-sub">6 פרויקטים · 228 דירות · עודכן עכשיו</div>
+    </div>
+    <div class="dash-date-badge">ג׳ מאי 2026</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--done)">52%</div>
+      <div class="kpi-label">ממוצע השלמה</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num">228</div>
+      <div class="kpi-label">דירות בביצוע</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--prog)">34</div>
+      <div class="kpi-label">חדרים בתהליך</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--warn)">14</div>
+      <div class="kpi-label">מעוכבים</div>
+    </div>
+  </div>
+
+  <div class="section-row">
+    <div class="section-label">פרויקטים</div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="proj-grid">
+
+    <div class="proj-card" onclick="openFP()">
+      <div class="proj-accent pa-green"></div>
+      <div class="proj-inner">
+        <div class="proj-name">פרויקט הרצל 42</div>
+        <div class="proj-meta-line">תל אביב · 24 דירות · 3 בניינים</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-green" style="width:72%"></div></div>
+          <div class="prog-pct" style="color:var(--done)">72%</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">68 בוצעו</div>
+          <div class="chip chip-a">12 בתהליך</div>
+          <div class="chip chip-r">4 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#5b8dbb,#2d5a8a)">דל</div>
+          דוד לוי
+        </div>
+        <span>אוג׳ 2026</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-accent pa-green"></div>
+      <div class="proj-inner">
+        <div class="proj-name">שיכון ותיקים ראשל"צ</div>
+        <div class="proj-meta-line">ראשון לציון · 40 דירות · 2 בניינים</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-green" style="width:89%"></div></div>
+          <div class="prog-pct" style="color:var(--done)">89%</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">142 בוצעו</div>
+          <div class="chip chip-a">8 בתהליך</div>
+          <div class="chip chip-r">2 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#6b9e78,#3a6e4a)">רכ</div>
+          רחל כהן
+        </div>
+        <span>יוני 2026</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-accent pa-amber"></div>
+      <div class="proj-inner">
+        <div class="proj-name">שדרות רוטשילד פ"ת</div>
+        <div class="proj-meta-line">פתח תקווה · 16 דירות · בניין אחד</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-green" style="width:58%"></div></div>
+          <div class="prog-pct" style="color:var(--done)">58%</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">44 בוצעו</div>
+          <div class="chip chip-a">10 בתהליך</div>
+          <div class="chip chip-r">6 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#c49a3e,#8a6520)">יא</div>
+          יוסי אבנר
+        </div>
+        <span>ספט׳ 2026</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-accent pa-amber"></div>
+      <div class="proj-inner">
+        <div class="proj-name">נס ציונה — מגדל ב׳</div>
+        <div class="proj-meta-line">נס ציונה · 68 דירות · 4 בניינים</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-amber" style="width:31%"></div></div>
+          <div class="prog-pct" style="color:var(--prog)">31%</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">62 בוצעו</div>
+          <div class="chip chip-a">8 בתהליך</div>
+          <div class="chip chip-r">2 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#8872c4,#5444a0)">נש</div>
+          ניר שמש
+        </div>
+        <span>ינו׳ 2027</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-accent pa-red"></div>
+      <div class="proj-inner">
+        <div class="proj-name">פרויקט הכרמל חיפה</div>
+        <div class="proj-meta-line">חיפה · 52 דירות · 3 בניינים</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-red" style="width:18%"></div></div>
+          <div class="prog-pct" style="color:var(--warn)">18% · עיכוב</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">28 בוצעו</div>
+          <div class="chip chip-a">4 בתהליך</div>
+          <div class="chip chip-r">12 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#b85a50,#8a2c24)">אב</div>
+          אמיר בן דוד
+        </div>
+        <span>מרץ 2027</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-accent pa-amber"></div>
+      <div class="proj-inner">
+        <div class="proj-name">ויצמן 8 רחובות</div>
+        <div class="proj-meta-line">רחובות · 28 דירות · 2 בניינים</div>
+        <div class="prog-wrap">
+          <div class="prog-track"><div class="prog-fill pf-green" style="width:45%"></div></div>
+          <div class="prog-pct" style="color:var(--done)">45%</div>
+        </div>
+        <div class="chips">
+          <div class="chip chip-g">55 בוצעו</div>
+          <div class="chip chip-a">14 בתהליך</div>
+          <div class="chip chip-r">4 עיכוב</div>
+        </div>
+      </div>
+      <div class="proj-foot">
+        <div class="proj-mgr">
+          <div class="mgr-av" style="background:linear-gradient(135deg,#b85c8e,#8a2860)">שמ</div>
+          שרה מזרחי
+        </div>
+        <span>נוב׳ 2026</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     FLOOR PLAN
+═══════════════════════════════════════════ -->
+<div id="page-fp" class="page">
+<div class="fp-layout">
+
+  <!-- Task Panel -->
+  <div class="tp">
+    <div class="tp-empty" id="tp-empty">
+      <div class="tp-empty-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11V6a2 2 0 114 0v5"/><path d="M13 11V9a2 2 0 114 0v5a6 6 0 01-6 6H9a6 6 0 01-4.243-1.757l-1.95-1.95a1.5 1.5 0 012.12-2.12l1.074 1.073"/></svg>
+      </div>
+      <div class="tp-empty-text">לחץ על חדר<br>לצפייה במשימות</div>
+    </div>
+    <div class="tp-detail" id="tp-detail">
+      <div class="tp-head">
+        <div class="tp-room-name" id="tp-room">—</div>
+        <div class="tp-apt-label" id="tp-apt">—</div>
+        <div class="tp-status-badge tsb-idle" id="tp-status">—</div>
+      </div>
+      <div class="tp-scroll" id="tp-body"></div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div class="fp-canvas-wrap">
+    <div class="fp-toolbar">
+      <div class="fp-title-block">
+        <div class="fp-title">פרויקט הרצל 42 — בניין א׳ — קומה 3</div>
+        <div class="fp-hint">לחץ על חדר לפרטי משימות</div>
+      </div>
+      <div class="fp-legend">
+        <div class="leg"><div class="leg-sq" style="background:var(--done)"></div>הושלם</div>
+        <div class="leg"><div class="leg-sq" style="background:var(--prog)"></div>בתהליך</div>
+        <div class="leg"><div class="leg-sq" style="background:var(--warn)"></div>עיכוב</div>
+        <div class="leg"><div class="leg-sq" style="background:rgba(247,240,230,0.07)"></div>טרם התחיל</div>
+      </div>
+    </div>
+    <div class="fp-canvas-inner">
+      <svg viewBox="0 0 880 500" width="100%" style="max-height:calc(100vh - 196px)">
+        <defs>
+          <!-- fine graph-paper grid for architectural feel -->
+          <pattern id="grid" patternUnits="userSpaceOnUse" width="20" height="20">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(100,80,50,0.08)" stroke-width="0.4"/>
+          </pattern>
+          <pattern id="grid-major" patternUnits="userSpaceOnUse" width="100" height="100">
+            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(100,80,50,0.13)" stroke-width="0.6"/>
+          </pattern>
+        </defs>
+
+        <!-- ═══ ARCHITECTURAL DRAWING BASE ═══
+             Layer 1: paper background
+             Layer 2: structural walls (thick, precise)
+             Layer 3: status color washes (semi-transparent highlight)
+             Layer 4: room linework + door swings
+             Layer 5: labels + dimensions
+        -->
+
+        <!-- paper background — aged, slightly warm -->
+        <rect width="880" height="500" fill="#ede6d6"/>
+
+        <!-- major grid — 100px -->        
+        <rect width="880" height="500" fill="url(#grid-major)"/>
+        <!-- fine grid — like graph paper under a drawing -->
+        <rect width="880" height="500" fill="url(#grid)"/>
+
+        <!-- ── LAYER 1: STATUS COLOR WASHES (below walls) ── -->
+        <!-- APT 301 rooms — wash only, walls drawn on top -->
+        <rect x="8"   y="26"  width="352" height="26"  fill="rgba(111,184,138,0.22)"/><!-- corridor -->
+        <rect x="8"   y="60"  width="207" height="120" fill="rgba(111,184,138,0.22)"/><!-- living -->
+        <rect x="223" y="60"  width="137" height="70"  fill="rgba(111,184,138,0.22)"/><!-- kitchen -->
+        <rect x="223" y="138" width="137" height="42"  fill="rgba(111,184,138,0.22)"/><!-- dining -->
+        <rect x="8"   y="188" width="167" height="110" fill="rgba(212,148,58,0.2)"/><!-- bed1 -->
+        <rect x="183" y="188" width="107" height="110" fill="rgba(212,148,58,0.2)"/><!-- bed2 -->
+        <rect x="298" y="188" width="62"  height="110" fill="rgba(201,86,76,0.18)"/><!-- bath -->
+
+        <!-- APT 302 washes -->
+        <rect x="8"   y="330" width="352" height="24"  fill="rgba(111,184,138,0.18)"/>
+        <rect x="8"   y="362" width="207" height="107" fill="rgba(111,184,138,0.18)"/>
+        <rect x="223" y="362" width="137" height="52"  fill="rgba(111,184,138,0.18)"/>
+        <rect x="223" y="422" width="137" height="47"  fill="rgba(111,184,138,0.18)"/>
+        <rect x="8"   y="477" width="207" height="18"  fill="rgba(111,184,138,0.18)"/>
+
+        <!-- APT 303 washes -->
+        <rect x="520" y="26"  width="352" height="26"  fill="rgba(111,184,138,0.18)"/>
+        <rect x="520" y="60"  width="207" height="120" fill="rgba(212,148,58,0.2)"/>
+        <rect x="735" y="60"  width="137" height="70"  fill="rgba(212,148,58,0.2)"/>
+        <rect x="735" y="138" width="137" height="42"  fill="rgba(247,240,230,0.0)"/>
+        <rect x="520" y="188" width="167" height="110" fill="rgba(247,240,230,0.0)"/>
+        <rect x="695" y="188" width="107" height="110" fill="rgba(247,240,230,0.0)"/>
+        <rect x="810" y="188" width="62"  height="110" fill="rgba(247,240,230,0.0)"/>
+
+        <!-- APT 304 washes (not started — very faint) -->
+        <rect x="520" y="330" width="352" height="24"  fill="rgba(100,90,80,0.05)"/>
+        <rect x="520" y="362" width="207" height="107" fill="rgba(100,90,80,0.05)"/>
+        <rect x="735" y="362" width="137" height="52"  fill="rgba(100,90,80,0.05)"/>
+        <rect x="735" y="422" width="137" height="47"  fill="rgba(100,90,80,0.05)"/>
+        <rect x="520" y="477" width="207" height="18"  fill="rgba(100,90,80,0.05)"/>
+
+        <!-- stairwell washes -->
+        <rect x="368" y="0" width="144" height="500" fill="rgba(100,90,75,0.08)"/>
+
+        <!-- ── LAYER 2: STRUCTURAL WALLS ── -->
+        <!-- Wall thickness = 8px, drawn as filled rectangles -->
+
+        <!-- outer perimeter walls -->
+        <rect x="0"   y="0"   width="880" height="8"   fill="#3a3228"/><!-- top -->
+        <rect x="0"   y="492" width="880" height="8"   fill="#3a3228"/><!-- bottom -->
+        <rect x="0"   y="0"   width="8"   height="500" fill="#3a3228"/><!-- right (RTL start) -->
+        <rect x="872" y="0"   width="8"   height="500" fill="#3a3228"/><!-- left (RTL end) -->
+
+        <!-- stairwell walls -->
+        <rect x="368" y="0" width="8" height="500" fill="#3a3228"/>
+        <rect x="504" y="0" width="8" height="500" fill="#3a3228"/>
+
+        <!-- APT 301/302 horizontal divider -->
+        <rect x="0" y="306" width="368" height="8" fill="#3a3228"/>
+
+        <!-- APT 303/304 horizontal divider -->
+        <rect x="512" y="306" width="368" height="8" fill="#3a3228"/>
+
+        <!-- APT 301 internal walls -->
+        <rect x="0"   y="48"  width="368" height="6" fill="#5a5048"/><!-- corridor bottom -->
+        <rect x="211" y="48"  width="6"   height="80" fill="#5a5048"/><!-- kitchen divider -->
+        <rect x="0"   y="180" width="368" height="6" fill="#5a5048"/><!-- bedroom top -->
+        <rect x="175" y="180" width="6"   height="136" fill="#5a5048"/><!-- between beds -->
+        <rect x="290" y="180" width="6"   height="136" fill="#5a5048"/><!-- bathroom wall -->
+        <rect x="211" y="126" width="6"   height="60" fill="#5a5048"/><!-- dining divider -->
+
+        <!-- APT 302 internal walls -->
+        <rect x="0"   y="354" width="368" height="6" fill="#5a5048"/>
+        <rect x="211" y="354" width="6"   height="120" fill="#5a5048"/>
+        <rect x="211" y="414" width="157" height="6"  fill="#5a5048"/>
+
+        <!-- APT 303 internal walls -->
+        <rect x="512" y="48"  width="368" height="6" fill="#5a5048"/>
+        <rect x="723" y="48"  width="6"   height="80" fill="#5a5048"/>
+        <rect x="512" y="180" width="368" height="6" fill="#5a5048"/>
+        <rect x="687" y="180" width="6"   height="136" fill="#5a5048"/>
+        <rect x="802" y="180" width="6"   height="136" fill="#5a5048"/>
+        <rect x="723" y="126" width="6"   height="60" fill="#5a5048"/>
+
+        <!-- APT 304 internal walls -->
+        <rect x="512" y="354" width="368" height="6" fill="#5a5048"/>
+        <rect x="723" y="354" width="6"   height="120" fill="#5a5048"/>
+        <rect x="723" y="414" width="157" height="6"  fill="#5a5048"/>
+
+        <!-- ── LAYER 3: DOOR SWINGS ── -->
+        <!-- drawn as arcs in the wall openings; each is a thin line + quarter-circle arc -->
+
+        <!-- APT 301: living room door -->
+        <path d="M 54 54 L 54 38" stroke="#6a5c4e" stroke-width="0.8" fill="none"/>
+        <path d="M 54 54 A 16 16 0 0 0 38 54" stroke="#6a5c4e" stroke-width="0.8" fill="rgba(245,239,228,0.5)"/>
+
+        <!-- APT 301: kitchen door -->
+        <path d="M 217 86 L 217 70" stroke="#6a5c4e" stroke-width="0.8" fill="none"/>
+        <path d="M 217 86 A 16 16 0 0 1 233 86" stroke="#6a5c4e" stroke-width="0.8" fill="rgba(245,239,228,0.5)"/>
+
+        <!-- APT 301: bed 1 door -->
+        <path d="M 60 186 L 60 170" stroke="#6a5c4e" stroke-width="0.8" fill="none"/>
+        <path d="M 60 186 A 16 16 0 0 0 44 186" stroke="#6a5c4e" stroke-width="0.8" fill="rgba(245,239,228,0.5)"/>
+
+        <!-- APT 301: bathroom door -->
+        <path d="M 308 186 L 308 170" stroke="#6a5c4e" stroke-width="0.8" fill="none"/>
+        <path d="M 308 186 A 16 16 0 0 1 324 186" stroke="#6a5c4e" stroke-width="0.8" fill="rgba(245,239,228,0.5)"/>
+
+        <!-- APT 303: living room door -->
+        <path d="M 566 54 L 566 38" stroke="#6a5c4e" stroke-width="0.8" fill="none"/>
+        <path d="M 566 54 A 16 16 0 0 0 550 54" stroke="#6a5c4e" stroke-width="0.8" fill="rgba(245,239,228,0.5)"/>
+
+        <!-- ── LAYER 4: INTERACTIVE ROOM CLICK ZONES ── -->
+        <!-- transparent, just for click handling -->
+
+        <!-- APT 301 -->
+        <g class="fp-room" id="r-301-ent" onclick="selRoom('301-ent')">
+          <rect x="8" y="26" width="352" height="22" fill="transparent" stroke="none"/>
+          <!-- room label -->
+          <text x="184" y="40" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#6a5c4e" letter-spacing="0.08em">מסדרון</text>
+        </g>
+        <g class="fp-room" id="r-301-liv" onclick="selRoom('301-liv')">
+          <rect x="8" y="54" width="203" height="126" fill="transparent" stroke="none"/>
+          <text x="109" y="110" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">סלון</text>
+          <text x="109" y="122" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(111,184,138,0.9)" font-weight="500">100%</text>
+        </g>
+        <g class="fp-room" id="r-301-kit" onclick="selRoom('301-kit')">
+          <rect x="217" y="54" width="143" height="72" fill="transparent" stroke="none"/>
+          <text x="289" y="88" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">מטבח</text>
+          <text x="289" y="100" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(111,184,138,0.9)" font-weight="500">100%</text>
+        </g>
+        <g class="fp-room" id="r-301-din" onclick="selRoom('301-din')">
+          <rect x="217" y="132" width="143" height="48" fill="transparent" stroke="none"/>
+          <text x="289" y="159" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">פינת אוכל</text>
+        </g>
+        <g class="fp-room" id="r-301-b1" onclick="selRoom('301-b1')">
+          <rect x="8" y="186" width="167" height="114" fill="transparent" stroke="none"/>
+          <text x="91" y="238" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">חדר שינה 1</text>
+          <text x="91" y="250" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(212,148,58,0.95)" font-weight="500">55%</text>
+        </g>
+        <g class="fp-room" id="r-301-b2" onclick="selRoom('301-b2')">
+          <rect x="181" y="186" width="109" height="114" fill="transparent" stroke="none"/>
+          <text x="236" y="238" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">חדר שינה 2</text>
+          <text x="236" y="250" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(212,148,58,0.95)" font-weight="500">40%</text>
+        </g>
+        <g class="fp-room" id="r-301-ba" onclick="selRoom('301-ba')">
+          <rect x="296" y="186" width="68" height="114" fill="transparent" stroke="none"/>
+          <text x="330" y="238" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.05em">חדר רחצה</text>
+          <text x="330" y="250" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(201,86,76,0.95)" font-weight="500">20%</text>
+        </g>
+
+        <!-- APT 302 -->
+        <g class="fp-room" id="r-302-ent" onclick="selRoom('302-ent')">
+          <rect x="8" y="314" width="352" height="40" fill="transparent" stroke="none"/>
+          <text x="184" y="337" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#6a5c4e" letter-spacing="0.08em">מסדרון</text>
+        </g>
+        <g class="fp-room" id="r-302-liv" onclick="selRoom('302-liv')">
+          <rect x="8" y="360" width="203" height="111" fill="transparent" stroke="none"/>
+          <text x="109" y="415" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">סלון</text>
+          <text x="109" y="427" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(111,184,138,0.8)" font-weight="500">100%</text>
+        </g>
+        <g class="fp-room" id="r-302-kit" onclick="selRoom('302-kit')">
+          <rect x="217" y="360" width="151" height="54" fill="transparent" stroke="none"/>
+          <text x="293" y="389" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">מטבח</text>
+        </g>
+        <g class="fp-room" id="r-302-b1" onclick="selRoom('302-b1')">
+          <rect x="217" y="420" width="151" height="55" fill="transparent" stroke="none"/>
+          <text x="293" y="449" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">חדר שינה</text>
+        </g>
+        <g class="fp-room" id="r-302-ba" onclick="selRoom('302-ba')">
+          <rect x="8" y="477" width="203" height="18" fill="transparent" stroke="none"/>
+          <text x="109" y="487" text-anchor="middle" font-size="6.5" font-family="DM Mono" fill="#6a5c4e" letter-spacing="0.06em">חדר רחצה</text>
+        </g>
+
+        <!-- APT 303 -->
+        <g class="fp-room" id="r-303-ent" onclick="selRoom('303-ent')">
+          <rect x="520" y="26" width="352" height="22" fill="transparent" stroke="none"/>
+          <text x="696" y="40" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#6a5c4e" letter-spacing="0.08em">מסדרון</text>
+        </g>
+        <g class="fp-room" id="r-303-liv" onclick="selRoom('303-liv')">
+          <rect x="520" y="54" width="203" height="126" fill="transparent" stroke="none"/>
+          <text x="621" y="110" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">סלון</text>
+          <text x="621" y="122" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(212,148,58,0.95)" font-weight="500">60%</text>
+        </g>
+        <g class="fp-room" id="r-303-kit" onclick="selRoom('303-kit')">
+          <rect x="729" y="54" width="143" height="72" fill="transparent" stroke="none"/>
+          <text x="801" y="88" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#4a3e32" letter-spacing="0.06em">מטבח</text>
+          <text x="801" y="100" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="rgba(212,148,58,0.95)" font-weight="500">50%</text>
+        </g>
+        <g class="fp-room" id="r-303-din" onclick="selRoom('303-din')">
+          <rect x="729" y="132" width="143" height="48" fill="transparent" stroke="none"/>
+          <text x="801" y="159" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">פינת אוכל</text>
+        </g>
+        <g class="fp-room" id="r-303-b1" onclick="selRoom('303-b1')">
+          <rect x="520" y="186" width="167" height="114" fill="transparent" stroke="none"/>
+          <text x="603" y="243" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">חדר שינה 1</text>
+        </g>
+        <g class="fp-room" id="r-303-b2" onclick="selRoom('303-b2')">
+          <rect x="693" y="186" width="109" height="114" fill="transparent" stroke="none"/>
+          <text x="748" y="243" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">חדר שינה 2</text>
+        </g>
+        <g class="fp-room" id="r-303-ba" onclick="selRoom('303-ba')">
+          <rect x="808" y="186" width="64" height="114" fill="transparent" stroke="none"/>
+          <text x="840" y="243" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">רחצה</text>
+        </g>
+
+        <!-- APT 304 -->
+        <g class="fp-room" id="r-304-ent" onclick="selRoom('304-ent')">
+          <rect x="520" y="314" width="352" height="40" fill="transparent" stroke="none"/>
+          <text x="696" y="337" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.08em">מסדרון</text>
+        </g>
+        <g class="fp-room" id="r-304-liv" onclick="selRoom('304-liv')">
+          <rect x="520" y="360" width="203" height="111" fill="transparent" stroke="none"/>
+          <text x="621" y="415" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">סלון</text>
+        </g>
+        <g class="fp-room" id="r-304-kit" onclick="selRoom('304-kit')">
+          <rect x="729" y="360" width="143" height="54" fill="transparent" stroke="none"/>
+          <text x="801" y="389" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">מטבח</text>
+        </g>
+        <g class="fp-room" id="r-304-b1" onclick="selRoom('304-b1')">
+          <rect x="729" y="420" width="143" height="55" fill="transparent" stroke="none"/>
+          <text x="801" y="449" text-anchor="middle" font-size="8" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">חדר שינה</text>
+        </g>
+        <g class="fp-room" id="r-304-ba" onclick="selRoom('304-ba')">
+          <rect x="520" y="477" width="203" height="18" fill="transparent" stroke="none"/>
+          <text x="621" y="487" text-anchor="middle" font-size="6.5" font-family="DM Mono" fill="#9a8e80" letter-spacing="0.06em">חדר רחצה</text>
+        </g>
+
+        <!-- ── LAYER 5: APT LABELS + DIMENSION LINES ── -->
+        <!-- Apartment labels — uppercase architectural style -->
+        <text x="184" y="14" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="#8a7a68" letter-spacing="0.14em" font-weight="500">דירה 301</text>
+        <text x="184" y="300" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="#8a7a68" letter-spacing="0.14em" font-weight="500">דירה 302</text>
+        <text x="696" y="14" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="#8a7a68" letter-spacing="0.14em" font-weight="500">דירה 303</text>
+        <text x="696" y="300" text-anchor="middle" font-size="7.5" font-family="DM Mono" fill="#8a7a68" letter-spacing="0.14em" font-weight="500">דירה 304</text>
+
+        <!-- Stairwell label -->
+        <text x="440" y="102" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#7a6e5e" letter-spacing="0.1em">חדר מדרגות</text>
+        <rect x="394" y="204" width="40" height="52" fill="none" stroke="#8a7a68" stroke-width="0.75"/>
+        <text x="414" y="233" text-anchor="middle" font-size="6" font-family="DM Mono" fill="#7a6e5e">מעלית</text>
+        <rect x="450" y="204" width="40" height="52" fill="none" stroke="#8a7a68" stroke-width="0.75"/>
+        <text x="470" y="233" text-anchor="middle" font-size="6" font-family="DM Mono" fill="#7a6e5e">מעלית</text>
+        <text x="440" y="380" text-anchor="middle" font-size="7" font-family="DM Mono" fill="#7a6e5e" letter-spacing="0.1em">חדר מדרגות</text>
+
+        <!-- dimension tick marks — subtle horizontal -->
+        <line x1="8"   y1="497" x2="360" y2="497" stroke="#8a7a68" stroke-width="0.5" stroke-dasharray="1,3"/>
+        <line x1="8"   y1="494" x2="8"   y2="500" stroke="#8a7a68" stroke-width="0.75"/>
+        <line x1="360" y1="494" x2="360" y2="500" stroke="#8a7a68" stroke-width="0.75"/>
+        <text x="184" y="499" text-anchor="middle" font-size="5.5" font-family="DM Mono" fill="#8a7a68">11.20 מ׳</text>
+
+        <line x1="520" y1="497" x2="872" y2="497" stroke="#8a7a68" stroke-width="0.5" stroke-dasharray="1,3"/>
+        <line x1="520" y1="494" x2="520" y2="500" stroke="#8a7a68" stroke-width="0.75"/>
+        <line x1="872" y1="494" x2="872" y2="500" stroke="#8a7a68" stroke-width="0.75"/>
+        <text x="696" y="499" text-anchor="middle" font-size="5.5" font-family="DM Mono" fill="#8a7a68">11.20 מ׳</text>
+
+        <!-- north arrow -->
+        <g transform="translate(856,18)">
+          <circle cx="0" cy="0" r="9" fill="none" stroke="#8a7a68" stroke-width="0.75"/>
+          <polygon points="0,-7 -3,3 0,1 3,3" fill="#8a7a68" opacity="0.7"/>
+          <text x="0" y="7" text-anchor="middle" font-size="5" font-family="DM Mono" fill="#8a7a68">N</text>
+        </g>
+
+        <!-- scale bar -->
+        <g transform="translate(20,488)">
+          <line x1="0" y1="0" x2="40" y2="0" stroke="#8a7a68" stroke-width="0.75"/>
+          <line x1="0" y1="-2" x2="0" y2="2" stroke="#8a7a68" stroke-width="0.75"/>
+          <line x1="40" y1="-2" x2="40" y2="2" stroke="#8a7a68" stroke-width="0.75"/>
+          <text x="20" y="-3" text-anchor="middle" font-size="5" font-family="DM Mono" fill="#8a7a68">5 מ׳</text>
+        </g>
+
+      </svg>
+    </div>
+  </div>
+
+  <!-- Floor Nav -->
+  <div class="floor-nav">
+    <div class="floor-nav-label">קומה</div>
+    <button class="floor-btn" onclick="selFloor(this)">8</button>
+    <button class="floor-btn" onclick="selFloor(this)">7</button>
+    <button class="floor-btn" onclick="selFloor(this)">6</button>
+    <button class="floor-btn" onclick="selFloor(this)">5</button>
+    <button class="floor-btn" onclick="selFloor(this)">4</button>
+    <button class="floor-btn on" onclick="selFloor(this)">3</button>
+    <button class="floor-btn" onclick="selFloor(this)">2</button>
+    <button class="floor-btn" onclick="selFloor(this)">1</button>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     FIELD APP
+═══════════════════════════════════════════ -->
+<div id="page-field" class="page">
+<div class="field-page">
+  <div class="field-desc">
+    <div class="field-eyebrow">אפליקציית שטח</div>
+    <div class="field-title">הכל מתחיל<br>בסריקה אחת</div>
+    <div class="field-body">מנהל העבודה סורק את ה-QR על דלת הדירה — האפליקציה נפתחת ישירות לרשימת המשימות. לחיצה אחת לסימון ביצוע, תמונה כהוכחה. עובד גם ללא אינטרנט.</div>
+
+    <div class="feature-list">
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div>
+          <div class="feature-title">סריקת QR בכניסה לדירה</div>
+          <div class="feature-desc">סריקה פותחת ישירות את הדירה — אין תפריטים, אין ניווט</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div>
+          <div class="feature-title">לחיצה אחת לביצוע</div>
+          <div class="feature-desc">לחיצה על משימה → תמונה → שמור. שלוש שניות מקסימום</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <div class="feature-title">עובד ללא אינטרנט</div>
+          <div class="feature-desc">הנתונים נשמרים בטלפון ומסתנכרנים אוטומטית ברקע</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        </div>
+        <div>
+          <div class="feature-title">עדכון מיידי לדשבורד</div>
+          <div class="feature-desc">ברגע שמסמנים ביצוע — הדשבורד מתעדכן בזמן אמת</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone-outer">
+    <div class="qr-card">
+      <div class="qr-pointer"></div>
+      <svg width="46" height="46" viewBox="0 0 44 44">
+        <rect width="44" height="44" fill="#fff"/>
+        <rect x="2" y="2" width="14" height="14" rx="2" fill="#1a1612"/><rect x="4" y="4" width="10" height="10" rx="1" fill="#fff"/><rect x="6" y="6" width="6" height="6" fill="#1a1612"/>
+        <rect x="28" y="2" width="14" height="14" rx="2" fill="#1a1612"/><rect x="30" y="4" width="10" height="10" rx="1" fill="#fff"/><rect x="32" y="6" width="6" height="6" fill="#1a1612"/>
+        <rect x="2" y="28" width="14" height="14" rx="2" fill="#1a1612"/><rect x="4" y="30" width="10" height="10" rx="1" fill="#fff"/><rect x="6" y="32" width="6" height="6" fill="#1a1612"/>
+        <rect x="18" y="2" width="2" height="2" fill="#1a1612"/><rect x="22" y="2" width="2" height="2" fill="#1a1612"/>
+        <rect x="20" y="6" width="2" height="2" fill="#1a1612"/><rect x="18" y="10" width="2" height="2" fill="#1a1612"/>
+        <rect x="22" y="12" width="2" height="2" fill="#1a1612"/><rect x="2" y="18" width="2" height="2" fill="#1a1612"/>
+        <rect x="6" y="18" width="2" height="2" fill="#1a1612"/><rect x="10" y="20" width="2" height="2" fill="#1a1612"/>
+        <rect x="14" y="18" width="2" height="2" fill="#1a1612"/><rect x="4" y="22" width="2" height="2" fill="#1a1612"/>
+        <rect x="8" y="24" width="2" height="2" fill="#1a1612"/><rect x="18" y="18" width="2" height="2" fill="#1a1612"/>
+        <rect x="22" y="20" width="2" height="2" fill="#1a1612"/><rect x="26" y="18" width="2" height="2" fill="#1a1612"/>
+        <rect x="20" y="22" width="2" height="2" fill="#1a1612"/><rect x="24" y="26" width="2" height="2" fill="#1a1612"/>
+        <rect x="18" y="28" width="2" height="2" fill="#1a1612"/><rect x="28" y="18" width="2" height="2" fill="#1a1612"/>
+        <rect x="32" y="20" width="2" height="2" fill="#1a1612"/><rect x="36" y="18" width="2" height="2" fill="#1a1612"/>
+        <rect x="30" y="24" width="2" height="2" fill="#1a1612"/><rect x="34" y="28" width="2" height="2" fill="#1a1612"/>
+        <rect x="28" y="22" width="2" height="2" fill="#1a1612"/><rect x="40" y="22" width="2" height="2" fill="#1a1612"/>
+      </svg>
+      <div class="qr-label">דירה 301</div>
+    </div>
+
+    <div class="phone-shell">
+      <div class="dynamic-island"></div>
+      <div class="phone-screen">
+        <div class="ph-head">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div class="ph-apt-name">דירה 301</div>
+              <div class="ph-apt-sub">בניין א׳ · קומה 3 · הרצל 42</div>
+            </div>
+            <div style="text-align:left;direction:ltr">
+              <div class="ph-sync">● מסונכרן</div>
+              <div style="font-size:.6rem;color:var(--cream-mute)">12:34</div>
+            </div>
+          </div>
+          <div class="ph-progress">
+            <div class="ph-track"><div class="ph-fill"></div></div>
+            <div class="ph-pct">55%</div>
+          </div>
+        </div>
+
+        <div class="ph-tasks">
+          <div class="ph-grp-lbl">שלד</div>
+          <div class="ph-task"><div class="ph-chk" style="background:var(--done)">✓</div><div class="ph-task-nm done">ברזל / שלד</div></div>
+          <div class="ph-task"><div class="ph-chk" style="background:var(--done)">✓</div><div class="ph-task-nm done">יציקת בטון</div></div>
+          <div class="ph-grp-lbl">גמר גס</div>
+          <div class="ph-task"><div class="ph-chk" style="background:var(--done)">✓</div><div class="ph-task-nm done">בלוקים</div></div>
+          <div class="ph-task"><div class="ph-chk" style="background:var(--done)">✓</div><div class="ph-task-nm done">אינסטלציה שחורה</div></div>
+          <div class="ph-task"><div class="ph-chk" style="background:var(--done)">✓</div><div class="ph-task-nm done">טיח ראשוני</div></div>
+          <div class="ph-grp-lbl">גמר ראשון</div>
+          <div class="ph-task active">
+            <div class="ph-chk" style="background:var(--prog);font-size:9px">→</div>
+            <div class="ph-task-nm active">ריצוף — בביצוע</div>
+          </div>
+          <div class="ph-grp-lbl">עבודות לבן</div>
+          <div class="ph-task"><div class="ph-chk" style="border:1.5px solid var(--rule)"></div><div class="ph-task-nm idle">חשמל לבן</div></div>
+          <div class="ph-task"><div class="ph-chk" style="border:1.5px solid var(--rule)"></div><div class="ph-task-nm idle">אינסטלציה לבנה</div></div>
+          <div class="ph-task"><div class="ph-chk" style="border:1.5px solid var(--rule)"></div><div class="ph-task-nm idle">צביעה</div></div>
+        </div>
+
+        <div class="ph-cta">
+          <button class="ph-cta-btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            סמן ריצוף כבוצע
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     VISION / PRICING
+═══════════════════════════════════════════ -->
+<div id="page-vision" class="page">
+<div class="vision-page">
+
+  <div class="vision-hero">
+    <div>
+      <div class="v-eyebrow">הפלטפורמה</div>
+      <div class="v-h1">כמה רוצים<br><em>לבנות?</em></div>
+      <div class="v-sub">הפלטפורמה יכולה להיות פשוטה כמו שתרצה, או מלאה בכל היכולות. אחרי שלב הגילוי — נחליט יחד אילו חלקים הכי חשובים ונבנה בדיוק את זה, במחיר קבוע.</div>
+    </div>
+    <div class="vision-stats">
+      <div class="v-stat">
+        <div class="v-stat-n" style="color:var(--done)">89%</div>
+        <div class="v-stat-l">השלמה מקסימלית</div>
+      </div>
+      <div class="v-stat">
+        <div class="v-stat-n">228</div>
+        <div class="v-stat-l">דירות מנוהלות</div>
+      </div>
+      <div class="v-stat">
+        <div class="v-stat-n" style="color:var(--gold)">6</div>
+        <div class="v-stat-l">פרויקטים פעילים</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tiers-grid" style="grid-template-columns:repeat(2,1fr);max-width:760px">
+    <div class="tier-card">
+      <div class="tier-top tt-blue"></div>
+      <div class="tier-head">
+        <div class="tier-badge tb-blue">MVP</div>
+        <div class="tier-name">הבסיס</div>
+        <div class="tier-desc">מערכת עובדת שמחליפה את הרישום הידני. כולם מחוברים, כל הנתונים במקום אחד.</div>
+        <div class="tier-time"><div class="tier-time-dot" style="background:#6a9fc9"></div>1–2 שבועות · כ-40 שעות</div>
+      </div>
+      <div class="tier-features">
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">היררכיית פרויקט<small>חברה ← פרויקט ← בניין ← קומה ← דירה ← חדר</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">ספריית משימות<small>שלבי הבנייה הישראלים טעונים מראש בעברית</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">רישום ביצוע<small>מנהל עבודה מסמן משימות כבוצעות</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">דשבורד רשימה / טבלה<small>סקירת התקדמות בסיסית לפי פרויקט</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">5 תפקידי משתמש</div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-blue">✓</div><div class="tf-text">ממשק עברית RTL מלא</div></div>
+        <div class="tier-feat-row"><div class="tf-off"></div><div class="tf-text dim">תצוגת תוכנית קומה<small>בגרסה הבאה</small></div></div>
+        <div class="tier-feat-row"><div class="tf-off"></div><div class="tf-text dim">אפליקציית שטח<small>בגרסה הבאה</small></div></div>
+      </div>
+    </div>
+
+    <div class="tier-card featured">
+      <div class="tier-top tt-green"></div>
+      <div class="tier-head">
+        <div class="tier-badge tb-green">V1 — מומלץ</div>
+        <div class="tier-name">הפלטפורמה הויזואלית</div>
+        <div class="tier-desc">הדשבורד שמחליף את הפגישות. תוכנית הקומה הצבעונית, האפליקציה לשטח, ועדכונים בזמן אמת.</div>
+        <div class="tier-time"><div class="tier-time-dot" style="background:var(--done)"></div>3–5 שבועות · 100–130 שעות</div>
+      </div>
+      <div class="tier-features">
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">כל יכולות MVP +</div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">תוכנית קומה צבעונית<small>חדרים צבועים לפי סטטוס בזמן אמת</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">לחיצה על חדר → פרטי משימות<small>מי עשה, מתי, עם איזו תמונה</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">עדכונים בזמן אמת</div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">אפליקציית שטח — PWA<small>סריקת QR על דלת הדירה → רשימת משימות מיידית</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">צילום הוכחה לכל משימה</div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">עבודה ללא אינטרנט<small>סנכרון אוטומטי ברקע</small></div></div>
+        <div class="tier-feat-row"><div class="tf-check tf-green">✓</div><div class="tf-text">סיכום שבועי אוטומטי</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CTA_BOX_START
+  <div class="cta-box">
+    <div class="cta-title">מתחילים בגילוי — ממשיכים כמה שרוצים</div>
+    <div class="cta-body">שלב הגילוי הוא 10 שעות במחיר קבוע. בסופו — PRD מלא ומוקאפ. משם נחליט יחד איזה שכבות לבנות ונקבע מחיר קבוע לבנייה.</div>
+    <div class="cta-steps">
+      <div class="cta-step">
+        <div class="cta-step-n">1</div>
+        <div class="cta-step-label">גילוי</div>
+        <div class="cta-step-sub">10 שעות · ₪7,000</div>
+      </div>
+      <div class="cta-arrow">←</div>
+      <div class="cta-step">
+        <div class="cta-step-n">2</div>
+        <div class="cta-step-label">PRD + מוקאפ</div>
+        <div class="cta-step-sub">תוצאה של שלב 1</div>
+      </div>
+      <div class="cta-arrow">←</div>
+      <div class="cta-step">
+        <div class="cta-step-n">3</div>
+        <div class="cta-step-label">בוחרים רמה</div>
+        <div class="cta-step-sub">MVP / V1 / מלא</div>
+      </div>
+      <div class="cta-arrow">←</div>
+      <div class="cta-step hl">
+        <div class="cta-step-n">4</div>
+        <div class="cta-step-label">בונים</div>
+        <div class="cta-step-sub">מחיר קבוע · לוח זמנים ברור</div>
+      </div>
+    </div>
+  </div>
+  CTA_BOX_END -->
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     JS
+═══════════════════════════════════════════ -->
+<script>
+const ROOMS = {
+  '301-ent':{n:'מסדרון',apt:'דירה 301',s:'done',tasks:[{ph:'שלד',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true}]},{ph:'גמר גס',items:[{t:'בלוקים',d:true},{t:'טיח ראשוני',d:true}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:true},{t:'צביעה',d:true}]}]},
+  '301-liv':{n:'סלון',apt:'דירה 301',s:'done',tasks:[{ph:'שלד',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true}]},{ph:'גמר גס',items:[{t:'בלוקים',d:true},{t:'חשמל שחור',d:true},{t:'אינסטלציה שחורה',d:true},{t:'טיח ראשוני',d:true}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:true},{t:'גבס תקרה',d:true}]},{ph:'עבודות לבן',items:[{t:'חשמל לבן',d:true},{t:'צביעה',d:true}]}]},
+  '301-kit':{n:'מטבח',apt:'דירה 301',s:'done',tasks:[{ph:'גמר גס',items:[{t:'אינסטלציה שחורה',d:true},{t:'חשמל שחור',d:true}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:true},{t:'חיפוי קירות',d:true}]},{ph:'עבודות לבן',items:[{t:'אינסטלציה לבנה',d:true},{t:'חשמל לבן',d:true},{t:'ארון מטבח',d:true}]}]},
+  '301-din':{n:'פינת אוכל',apt:'דירה 301',s:'done',tasks:[{ph:'גמר ראשון',items:[{t:'ריצוף',d:true}]},{ph:'עבודות לבן',items:[{t:'חשמל לבן',d:true},{t:'צביעה',d:true}]}]},
+  '301-b1':{n:'חדר שינה 1',apt:'דירה 301',s:'prog',tasks:[{ph:'שלד',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true}]},{ph:'גמר גס',items:[{t:'בלוקים',d:true},{t:'חשמל שחור',d:true},{t:'טיח ראשוני',d:true}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:false,ip:true,pct:60},{t:'גבס תקרה',d:false}]},{ph:'עבודות לבן',items:[{t:'חשמל לבן',d:false},{t:'צביעה',d:false}]}]},
+  '301-b2':{n:'חדר שינה 2',apt:'דירה 301',s:'prog',tasks:[{ph:'שלד',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true}]},{ph:'גמר גס',items:[{t:'בלוקים',d:true},{t:'חשמל שחור',d:true},{t:'טיח ראשוני',d:false,ip:true,pct:40}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:false},{t:'גבס תקרה',d:false}]},{ph:'עבודות לבן',items:[{t:'חשמל לבן',d:false},{t:'צביעה',d:false}]}]},
+  '301-ba':{n:'חדר רחצה',apt:'דירה 301',s:'warn',tasks:[{ph:'שלד',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true}]},{ph:'גמר גס',items:[{t:'אינסטלציה שחורה',d:true},{t:'איטום',d:false,dl:true}]},{ph:'גמר ראשון',items:[{t:'חיפוי קירות',d:false},{t:'ריצוף',d:false}]},{ph:'עבודות לבן',items:[{t:'כלים סניטריים',d:false},{t:'אינסטלציה לבנה',d:false}]}]},
+  '302-ent':{n:'מסדרון',apt:'דירה 302',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '302-liv':{n:'סלון',apt:'דירה 302',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '302-kit':{n:'מטבח',apt:'דירה 302',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '302-b1':{n:'חדר שינה',apt:'דירה 302',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '302-ba':{n:'חדר רחצה',apt:'דירה 302',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '303-ent':{n:'מסדרון',apt:'דירה 303',s:'done',tasks:[{ph:'הכל הושלם',items:[{t:'כל המשימות הושלמו',d:true}]}]},
+  '303-liv':{n:'סלון',apt:'דירה 303',s:'prog',tasks:[{ph:'שלד + גמר גס',items:[{t:'ברזל / שלד',d:true},{t:'יציקת בטון',d:true},{t:'בלוקים',d:true},{t:'טיח ראשוני',d:true}]},{ph:'גמר ראשון',items:[{t:'ריצוף',d:false,ip:true,pct:60},{t:'גבס תקרה',d:false}]},{ph:'עבודות לבן',items:[{t:'חשמל לבן',d:false},{t:'צביעה',d:false}]}]},
+  '303-kit':{n:'מטבח',apt:'דירה 303',s:'prog',tasks:[{ph:'גמר ראשון',items:[{t:'ריצוף',d:false,ip:true,pct:50},{t:'חיפוי קירות',d:false}]}]},
+  '303-din':{n:'פינת אוכל',apt:'דירה 303',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'ממתין לסיום ריצוף סלון',d:false}]}]},
+  '303-b1':{n:'חדר שינה 1',apt:'דירה 303',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'לא נפתח עדיין',d:false}]}]},
+  '303-b2':{n:'חדר שינה 2',apt:'דירה 303',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'לא נפתח עדיין',d:false}]}]},
+  '303-ba':{n:'חדר רחצה',apt:'דירה 303',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'ממתין לאיטום',d:false}]}]},
+  '304-ent':{n:'מסדרון',apt:'דירה 304',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'הדירה טרם נפתחה',d:false}]}]},
+  '304-liv':{n:'סלון',apt:'דירה 304',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'הדירה טרם נפתחה',d:false}]}]},
+  '304-kit':{n:'מטבח',apt:'דירה 304',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'הדירה טרם נפתחה',d:false}]}]},
+  '304-b1':{n:'חדר שינה',apt:'דירה 304',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'הדירה טרם נפתחה',d:false}]}]},
+  '304-ba':{n:'חדר רחצה',apt:'דירה 304',s:'idle',tasks:[{ph:'טרם התחיל',items:[{t:'הדירה טרם נפתחה',d:false}]}]},
+};
+
+const STATUS_MAP = {
+  done: { label: 'הושלם',     cls: 'tsb-done' },
+  prog: { label: 'בתהליך',   cls: 'tsb-prog' },
+  warn: { label: 'עיכוב',    cls: 'tsb-warn' },
+  idle: { label: 'טרם התחיל', cls: 'tsb-idle' },
+};
+
+let activeRoom = null;
+
+function showTab(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('page-' + id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function openFP() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('page-fp').classList.add('on');
+  document.querySelectorAll('.tab')[1].classList.add('on');
+}
+
+function selFloor(btn) {
+  document.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function selRoom(id) {
+  if (activeRoom) {
+    const prev = document.getElementById('r-' + activeRoom);
+    if (prev) prev.classList.remove('selected');
+  }
+  activeRoom = id;
+  const el = document.getElementById('r-' + id);
+  if (el) el.classList.add('selected');
+
+  const d = ROOMS[id];
+  if (!d) return;
+
+  document.getElementById('tp-empty').style.display = 'none';
+  const detail = document.getElementById('tp-detail');
+  detail.classList.add('visible');
+
+  document.getElementById('tp-room').textContent = d.n;
+  document.getElementById('tp-apt').textContent = d.apt + ' · קומה 3';
+
+  const st = document.getElementById('tp-status');
+  const sm = STATUS_MAP[d.s];
+  st.textContent = sm.label;
+  st.className = 'tp-status-badge ' + sm.cls;
+
+  const body = document.getElementById('tp-body');
+  body.innerHTML = '';
+
+  d.tasks.forEach(group => {
+    const gDiv = document.createElement('div');
+    gDiv.className = 'task-group';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'task-group-label';
+    lbl.textContent = group.ph;
+    gDiv.appendChild(lbl);
+
+    group.items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'task-item';
+
+      let cbCls, nameCls, extra = '';
+      if (item.d) {
+        cbCls = 'task-cb tcb-done'; nameCls = 'task-label tl-done';
+        extra = '<span style="font-size:9px;color:var(--done)">✓</span>';
+      } else if (item.ip) {
+        cbCls = 'task-cb tcb-prog'; nameCls = 'task-label tl-prog';
+        extra = `<div class="mini-prog"><div class="mini-fill" style="width:${item.pct||50}%"></div></div>`;
+      } else if (item.dl) {
+        cbCls = 'task-cb tcb-warn'; nameCls = 'task-label tl-warn';
+        extra = '<span style="font-size:11px;color:var(--warn)">!</span>';
+        row.style.borderColor = 'var(--warn-bd)';
+        row.style.background = 'var(--warn-bg)';
+      } else {
+        cbCls = 'task-cb'; nameCls = 'task-label tl-idle';
+        extra = '';
+        row.querySelector && (row.style.borderColor = 'transparent');
+      }
+
+      const cbContent = item.d
+        ? '<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><polyline points="2,6 5,9 10,3"/></svg>'
+        : (item.ip ? '<span style="font-size:8px;color:#1a1208">→</span>' : (item.dl ? '<span style="font-size:9px;color:var(--warn);font-weight:700">!</span>' : ''));
+
+      row.innerHTML = `<div class="${cbCls}">${cbContent}</div><div class="${nameCls}">${item.t}</div>${extra}`;
+      gDiv.appendChild(row);
+    });
+
+    body.appendChild(gDiv);
+  });
+}
+
+// animate progress bars on first render
+window.addEventListener('load', () => {
+  document.querySelectorAll('.prog-fill').forEach(bar => {
+    const w = bar.style.width;
+    bar.style.width = '0';
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = w; }));
+  });
+});
+</script>
+</body>
+</html>
